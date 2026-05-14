@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avalio by Plectra.ai — Calculadora de Repago SGRBot</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #F0F4F8;
+    color: #1E293B;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #0D1B3E;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header .brand { color: #00C2CB; font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  header .sub   { color: #94A3B8; font-size: 13px; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  h1 { font-size: 26px; color: #0D1B3E; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: #00C2CB; margin-bottom: 28px; font-style: italic; }
+
+  .section-label {
+    font-size: 11px; color: #64748B; text-transform: uppercase;
+    letter-spacing: .08em; font-weight: 600; margin: 0 0 10px;
+  }
+
+  .card {
+    background: #fff; border: 1px solid #E2E8F0;
+    border-radius: 12px; padding: 20px 24px; margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  }
+
+  /* Toggle SGR */
+  .toggle-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .tog {
+    padding: 9px 22px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid #E2E8F0;
+    background: #F8FAFC; color: #64748B; transition: all .2s;
+  }
+  .tog.active { background: #0D1B3E; color: #00C2CB; border-color: #0D1B3E; }
+
+  /* Sliders */
+  .sr { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .sr label { font-size: 13px; color: #64748B; min-width: 280px; }
+  .sr input[type=range] { flex: 1; accent-color: #00C2CB; }
+  .sv { font-size: 13px; font-weight: 600; min-width: 100px; text-align: right; color: #0D1B3E; }
+
+  /* Grids */
+  .g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 20px; }
+  .g2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; margin-bottom: 20px; }
+  @media(max-width:700px){
+    .g4{grid-template-columns:repeat(2,1fr);}
+    .g2{grid-template-columns:1fr;}
+    .sr{flex-wrap:wrap;}
+    .sr label{min-width:100%;}
+  }
+
+  .metric {
+    background: #F8FAFC; border-radius: 10px; padding: 14px;
+    text-align: center; border: 1px solid #E2E8F0;
+  }
+  .metric .ml { font-size: 11px; color: #64748B; margin-bottom: 4px; }
+  .metric .mv { font-size: 20px; font-weight: 700; color: #0D1B3E; }
+  .metric .ms { font-size: 11px; color: #94A3B8; margin-top: 3px; }
+
+  /* Funnel */
+  .funnel { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+  .frow { display: flex; align-items: center; gap: 10px; }
+  .flbl { font-size: 12px; color: #64748B; min-width: 180px; text-align: right; }
+  .fbar {
+    height: 30px; border-radius: 5px; background: #0D1B3E;
+    display: flex; align-items: center; padding: 0 12px;
+    font-size: 12px; font-weight: 600; color: #fff; transition: width .3s;
+    min-width: 40px;
+  }
+  .fbar.teal  { background: #00C2CB; color: #0D1B3E; }
+  .fbar.green { background: #10B981; }
+  .fbar.amber { background: #F59E0B; }
+
+  /* Row between */
+  .rb { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 8px; }
+  .rb .l { color: #64748B; }
+  .rb .v { font-weight: 600; color: #0D1B3E; }
+  .dv { border: none; border-top: 1px solid #E2E8F0; margin: 10px 0; }
+  .tsm { font-size: 15px; font-weight: 700; color: #0D1B3E; margin-bottom: 12px; }
+
+  .tag { font-size: 12px; padding: 3px 10px; border-radius: 6px; font-weight: 600; display: inline-block; }
+  .tag-g { background: #D1FAE5; color: #065F46; }
+  .tag-a { background: #FEF3C7; color: #92400E; }
+  .tag-i { background: #DBEAFE; color: #1E40AF; }
+
+  /* Payback box */
+  .pbox {
+    background: #0D1B3E; border-radius: 12px; padding: 24px 28px;
+    display: flex; align-items: flex-start; gap: 28px; margin-bottom: 20px;
+  }
+  .pbox .bn { font-size: 48px; font-weight: 800; color: #fff; line-height: 1; }
+  .pbox .bl { font-size: 12px; color: #94A3B8; margin-top: 4px; }
+  .pbox .detail { flex: 1; border-left: 1px solid #1E3A5F; padding-left: 24px; }
+  .pbox .rb .l { color: #94A3B8; }
+  .pbox .rb .v { color: #fff; }
+  .pbox .dv { border-color: #1E3A5F; }
+  .pbox p { font-size: 13px; color: #94A3B8; margin-bottom: 12px; line-height: 1.6; }
+
+  footer {
+    text-align: center; padding: 24px;
+    font-size: 12px; color: #94A3B8;
+    border-top: 1px solid #E2E8F0; margin-top: 20px;
+  }
+  footer span { color: #00C2CB; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Avalio <span style="color:#94A3B8;font-weight:400;font-size:14px;">by Plectra.ai</span></div>
+  <div class="sub">Calculadora de Repago SGRBot · Confidencial 2026</div>
+</header>
+
+<div class="container">
+  <h1>Calculadora de Repago</h1>
+  <p class="subtitle">¿Cuánto genera Avalio para tu SGR? Ajustá los parámetros con tus números reales.</p>
+
+  <p class="section-label">Tipo de SGR</p>
+  <div class="toggle-row">
+    <button class="tog" id="t_chica" onclick="setSGR('chica')">SGR Chica (20–30 carpetas)</button>
+    <button class="tog active" id="t_grande" onclick="setSGR('grande')">SGR Grande (50–60 carpetas)</button>
+  </div>
+
+  <p class="section-label">Parámetros</p>
+  <div class="card">
+    <div class="sr"><label>Total carpetas/mes que recibe la SGR</label><input type="range" id="s_tot" min="10" max="120" step="5" value="55"><span class="sv" id="v_tot">55</span></div>
+    <div class="sr"><label>% que analiza el bot (simples, tickets chicos)</label><input type="range" id="s_pbot" min="30" max="80" step="5" value="60"><span class="sv" id="v_pbot">60%</span></div>
+    <div class="sr"><label>% del bot que pasan precalificación</label><input type="range" id="s_pre" min="10" max="60" step="5" value="30"><span class="sv" id="v_pre">30%</span></div>
+    <div class="sr"><label>% precalificadas que el junior convierte en aval</label><input type="range" id="s_conv" min="5" max="40" step="5" value="15"><span class="sv" id="v_conv">15%</span></div>
+    <div class="sr"><label>% junior aprueba en carpetas grandes (comité)</label><input type="range" id="s_apjr" min="5" max="50" step="5" value="20"><span class="sv" id="v_apjr">20%</span></div>
+    <div class="sr"><label>Ticket promedio aval (USD)</label><input type="range" id="s_tick" min="10000" max="100000" step="1000" value="53500"><span class="sv" id="v_tick">USD 53.500</span></div>
+    <div class="sr"><label>Comisión SGR por aval otorgado (%)</label><input type="range" id="s_com" min="1" max="4" step="0.25" value="2.5"><span class="sv" id="v_com">2,50%</span></div>
+    <div class="sr"><label>Salario promedio por rol (ARS/mes)</label><input type="range" id="s_sal" min="800000" max="3000000" step="100000" value="1500000"><span class="sv" id="v_sal">$ 1.500.000</span></div>
+    <div class="sr"><label>Tipo de cambio (ARS/USD)</label><input type="range" id="s_tc" min="1000" max="2500" step="50" value="1400"><span class="sv" id="v_tc">1.400</span></div>
+    <div class="sr"><label>Avales extra con prospecting Fase 2 (adicionales/mes)</label><input type="range" id="s_f2" min="0" max="10" step="1" value="2"><span class="sv" id="v_f2">+2</span></div>
+  </div>
+
+  <p class="section-label">Flujo de carpetas — cómo opera el bot</p>
+  <div class="card" id="c_funnel"></div>
+
+  <p class="section-label">Avales y volumen generado</p>
+  <div class="g4" id="g_avales"></div>
+
+  <p class="section-label">Ahorro de tiempo — 3 roles del equipo</p>
+  <div class="card" id="c_tiempo"></div>
+
+  <p class="section-label">Pricing Avalio</p>
+  <div class="g2" style="margin-bottom:20px;">
+    <div class="card" id="c_pricing_sgr"></div>
+    <div class="card" id="c_pricing_broker"></div>
+  </div>
+
+  <p class="section-label">Repago — Fase 1 (Eficiencia) vs Fase 2 (Crecimiento)</p>
+  <div class="g2" style="margin-bottom:20px;">
+    <div class="card" id="c_f1"></div>
+    <div class="card" id="c_f2"></div>
+  </div>
+
+  <p class="section-label">Conclusión</p>
+  <div class="pbox" id="pbox"></div>
+
+</div>
+
+<footer>
+  <span>Avalio by Plectra.ai</span> · Modelo de repago confidencial · 2026 ·
+  antonio@plectra.ai
+</footer>
+
+<script>
+const F = n => Math.round(n).toLocaleString('es-AR');
+const U = n => 'USD ' + F(n);
+const P = n => '$ ' + F(n);
+
+function g(id){ return document.getElementById(id); }
+function m(label,val,sub){
+  return `<div class="metric"><div class="ml">${label}</div><div class="mv">${val}</div>${sub?`<div class="ms">${sub}</div>`:''}</div>`;
+}
+function r(l,v){ return `<div class="rb"><span class="l">${l}</span><span class="v">${v}</span></div>`; }
+
+const sliders = [
+  {s:'s_tot', v:'v_tot', f:n=>n+' carpetas'},
+  {s:'s_pbot',v:'v_pbot',f:n=>n+'%'},
+  {s:'s_pre', v:'v_pre', f:n=>n+'%'},
+  {s:'s_conv',v:'v_conv',f:n=>n+'%'},
+  {s:'s_apjr',v:'v_apjr',f:n=>n+'%'},
+  {s:'s_tick',v:'v_tick',f:n=>'USD '+F(n)},
+  {s:'s_com', v:'v_com', f:n=>n.toFixed(2).replace('.',',')+' %'},
+  {s:'s_sal', v:'v_sal', f:n=>'$ '+F(n)},
+  {s:'s_tc',  v:'v_tc',  f:n=>F(n)},
+  {s:'s_f2',  v:'v_f2',  f:n=>'+'+n},
+];
+sliders.forEach(({s,v,f})=>{
+  g(s).addEventListener('input',()=>{ g(v).textContent = f(+g(s).value); calc(); });
+});
+
+function setSGR(tipo){
+  g('t_chica').classList.toggle('active', tipo==='chica');
+  g('t_grande').classList.toggle('active', tipo==='grande');
+  g('s_tot').value = tipo==='chica' ? 25 : 55;
+  g('v_tot').textContent = (tipo==='chica' ? 25 : 55) + ' carpetas';
+  calc();
+}
+
+function feeMan(tot){
+  if(tot<=20) return 250;
+  if(tot<=40) return 500;
+  if(tot<=60) return 650;
+  return 750;
+}
+
+function calc(){
+  const tot   = +g('s_tot').value;
+  const pbot  = +g('s_pbot').value/100;
+  const pre   = +g('s_pre').value/100;
+  const conv  = +g('s_conv').value/100;
+  const apjr  = +g('s_apjr').value/100;
+  const tick  = +g('s_tick').value;
+  const com   = +g('s_com').value/100;
+  const sal   = +g('s_sal').value;
+  const tc    = +g('s_tc').value;
+  const f2add = +g('s_f2').value;
+
+  const salU  = sal/tc;
+  const hxmes = 176;
+
+  const cBot  = Math.round(tot*pbot);
+  const cJr   = tot - cBot;
+  const preCalif = Math.round(cBot*pre);
+  const noCalif  = cBot - preCalif;
+  const avBot    = Math.round(preCalif*conv);
+  const avJr     = Math.round(cJr*apjr);
+  const avF1     = avBot + avJr;
+  const avF2     = avF1 + f2add;
+
+  const volF1 = avF1 * tick;
+  const volF2 = avF2 * tick;
+
+  // Ingresos SGR
+  const ingF1_sgr = avBot * tick * com;  // solo incrementales del bot
+  const ingF2_sgr = (avBot + f2add) * tick * com;
+
+  // Pricing Plectra
+  const feeAnal  = tot * 5;
+  const man      = feeMan(tot);
+  const comSGR_F1 = avBot * tick * 0.005;
+  const comSGR_F2 = (avBot + f2add) * tick * 0.005;
+  const comBrk_F1 = avBot * tick * 0.0025;
+  const comBrk_F2 = (avBot + f2add) * tick * 0.0025;
+  const totalF1   = feeAnal + comSGR_F1 + comBrk_F1 + man;
+  const totalF2   = feeAnal + comSGR_F2 + comBrk_F2 + man;
+
+  // Margen neto SGR
+  const netF1 = ingF1_sgr - comSGR_F1 - feeAnal - man;
+  const netF2 = ingF2_sgr - comSGR_F2 - feeAnal - man;
+
+  // Ahorro tiempo
+  const hsBot_sin = cBot * 2;
+  const hsBot_con = cBot * 0.7;
+  const hsJr_sin  = cJr  * 2;
+  const hsJr_con  = cJr  * 1.4;
+  const libBot    = hsBot_sin - hsBot_con;
+  const libJr     = hsJr_sin  - hsJr_con;
+  const libTotal  = libBot + libJr;
+  const costoHora = salU / hxmes;
+  const ahorroH   = libTotal * costoHora;
+
+  // Payback setup
+  const pbMeses = (2500 / totalF1).toFixed(1);
+
+  // Funnel
+  const maxW = 400;
+  g('c_funnel').innerHTML = `
+    <p class="tsm">De ${tot} carpetas → ${avF1} avales otorgados/mes (Fase 1)</p>
+    <div class="funnel">
+      <div class="frow"><span class="flbl">${tot} carpetas entran</span><div class="fbar" style="width:${maxW}px;">${tot}</div></div>
+      <div class="frow"><span class="flbl">Bot procesa ${cBot}</span><div class="fbar teal" style="width:${Math.round(cBot/tot*maxW)}px;">${cBot} (${Math.round(pbot*100)}%)</div></div>
+      <div class="frow"><span class="flbl">→ ${preCalif} precalificadas</span><div class="fbar green" style="width:${Math.max(Math.round(preCalif/tot*maxW),40)}px;">${preCalif}</div></div>
+      <div class="frow"><span class="flbl">→ ${noCalif} descartadas (jr no las ve)</span><div class="fbar" style="width:${Math.max(Math.round(noCalif/tot*maxW),40)}px;background:#E2E8F0;color:#64748B;">${noCalif}</div></div>
+      <div class="frow"><span class="flbl">→ ${avBot} avales del bot</span><div class="fbar amber" style="width:${Math.max(Math.round(avBot/tot*maxW),30)}px;">${avBot}</div></div>
+      <div class="frow"><span class="flbl">Junior procesa ${cJr} (tickets grandes)</span><div class="fbar" style="width:${Math.round(cJr/tot*maxW)}px;background:#0D1B3E;">${cJr} (${Math.round((1-pbot)*100)}%)</div></div>
+      <div class="frow"><span class="flbl">→ ${avJr} avales del junior</span><div class="fbar green" style="width:${Math.max(Math.round(avJr/tot*maxW),30)}px;">${avJr}</div></div>
+    </div>
+    <hr class="dv">
+    ${r('Total avales Fase 1',avF1+' avales/mes')}
+    ${r('Total avales Fase 2 (con prospecting)',avF2+' avales/mes')}
+    ${r('Volumen avalado Fase 1',U(volF1)+'/mes')}
+  `;
+
+  g('g_avales').innerHTML =
+    m('Bot precalifica', preCalif+' carpetas', 'de '+cBot+' que analiza') +
+    m('Descartadas s/tocar al jr', noCalif, 'tiempo cero del junior') +
+    m('Avales Fase 1 / mes', avF1, avBot+' bot + '+avJr+' jr') +
+    m('Volumen avalado', U(volF1)+'/mes', 'a '+U(tick)+' promedio');
+
+  g('c_tiempo').innerHTML = `
+    <p class="tsm">Horas que el bot devuelve al equipo</p>
+    <div class="g2" style="margin-bottom:0;">
+      <div>
+        ${r('Horas sin bot — '+cBot+' carpetas bot', F(hsBot_sin)+' hs')}
+        ${r('Horas con bot — '+cBot+' carpetas bot', F(hsBot_con)+' hs')}
+        ${r('Liberadas en flujo bot', '<span class="tag tag-g">'+F(libBot)+' hs/mes</span>')}
+        <hr class="dv">
+        ${r('Horas sin bot — '+cJr+' carpetas jr', F(hsJr_sin)+' hs')}
+        ${r('Horas con bot — '+cJr+' carpetas jr', F(hsJr_con)+' hs')}
+        ${r('Liberadas en flujo jr (admin)', '<span class="tag tag-i">'+F(libJr)+' hs/mes</span>')}
+      </div>
+      <div>
+        ${r('Total horas liberadas al mes', '<strong>'+F(libTotal)+' hs</strong>')}
+        ${r('Costo horario promedio', U(costoHora)+'/hs')}
+        ${r('Valor económico liberado', '<span class="tag tag-g">'+U(ahorroH)+'/mes</span>')}
+        <hr class="dv">
+        <p style="font-size:12px;color:#64748B;line-height:1.6;">
+          El tiempo liberado en el flujo bot (${F(libBot)}hs) lo usa el comercial para prospectar.
+          El tiempo liberado en el flujo jr (${F(libJr)}hs) le permite al analista ir al comité preparado.
+        </p>
+      </div>
+    </div>
+  `;
+
+  g('c_pricing_sgr').innerHTML = `
+    <p class="tsm">Lo que paga la SGR</p>
+    ${r('Fee análisis ('+tot+' × USD 5)', U(feeAnal)+'/mes')}
+    ${r('Comisión 0,50% sobre avales bot', U(comSGR_F1)+'/mes (F1)')}
+    ${r('Mantenimiento mensual (tramo '+tot+')', U(man)+'/mes')}
+    <hr class="dv">
+    ${r('Total Fase 1', U(totalF1)+'/mes')}
+    ${r('Setup fee único', 'USD 2.500')}
+    ${r('Payback setup', '<span class="tag tag-g">'+pbMeses+' meses</span>')}
+  `;
+
+  g('c_pricing_broker').innerHTML = `
+    <p class="tsm">Lo que paga el Broker</p>
+    ${r('Comisión 0,25% sobre avales bot', U(comBrk_F1)+'/mes (F1)')}
+    ${r('Comisión 0,25% Fase 2', U(comBrk_F2)+'/mes (F2)')}
+    <hr class="dv">
+    ${r('Ingreso broker por avales (2%)', U(avBot*tick*0.02)+'/mes')}
+    ${r('Margen neto broker F1', '<span class="tag tag-g">'+U(avBot*tick*0.02 - comBrk_F1)+'/mes</span>')}
+    <hr class="dv">
+    <p style="font-size:12px;color:#64748B;">Solo sobre avales incrementales generados por el bot.</p>
+  `;
+
+  g('c_f1').innerHTML = `
+    <p class="tsm">Fase 1 — Eficiencia</p>
+    ${r('Ingreso nuevo SGR ('+avBot+' avales bot × '+U(tick)+')', U(ingF1_sgr)+'/mes')}
+    ${r('Fee análisis', '− '+U(feeAnal)+'/mes')}
+    ${r('Comisión Plectra 0,50%', '− '+U(comSGR_F1)+'/mes')}
+    ${r('Mantenimiento', '− '+U(man)+'/mes')}
+    <hr class="dv">
+    ${r('Margen neto SGR', '<span class="tag '+(netF1>0?'tag-g':'tag-a')+'">'+U(netF1)+'/mes</span>')}
+    ${r('Ingreso total Plectra', U(totalF1)+'/mes')}
+  `;
+
+  g('c_f2').innerHTML = `
+    <p class="tsm">Fase 2 — Crecimiento (+ prospecting)</p>
+    ${r('Ingreso nuevo SGR ('+(avBot+f2add)+' avales × '+U(tick)+')', U(ingF2_sgr)+'/mes')}
+    ${r('Fee análisis', '− '+U(feeAnal)+'/mes')}
+    ${r('Comisión Plectra 0,50%', '− '+U(comSGR_F2)+'/mes')}
+    ${r('Mantenimiento', '− '+U(man)+'/mes')}
+    <hr class="dv">
+    ${r('Margen neto SGR', '<span class="tag '+(netF2>0?'tag-g':'tag-a')+'">'+U(netF2)+'/mes</span>')}
+    ${r('Ingreso total Plectra', U(totalF2)+'/mes')}
+  `;
+
+  const ok = netF1 > 0;
+  g('pbox').innerHTML = `
+    <div style="min-width:120px;text-align:center;">
+      <div class="bn">${pbMeses}</div>
+      <div class="bl">meses payback<br>del setup fee</div>
+    </div>
+    <div class="detail">
+      <p>
+        Con ${tot} carpetas/mes, el bot analiza ${cBot}, precalifica ${preCalif} y genera ${avBot} avales nuevos.
+        El junior cierra ${avJr} carpetas grandes. Total <strong style="color:#fff;">${avF1} avales/mes</strong>
+        sobre ${U(volF1)} de volumen avalado.
+        ${ok ? 'El modelo <strong style="color:#00C2CB;">cierra desde el mes 1</strong> para la SGR.' : 'Ajustá los parámetros para mejorar el margen.'}
+      </p>
+      ${r('Margen neto SGR Fase 1', '<span class="tag '+(netF1>0?'tag-g':'tag-a')+'">'+U(netF1)+'/mes</span>')}
+      ${r('Margen neto SGR Fase 2', '<span class="tag '+(netF2>0?'tag-g':'tag-a')+'">'+U(netF2)+'/mes</span>')}
+      ${r('Horas liberadas al equipo', F(libTotal)+' hs/mes')}
+      ${r('Ingreso anual Plectra (F1)', U(totalF1*12 + 2500))}
+    </div>
+  `;
+}
+
+calc();
+</script>
+</body>
+</html>
